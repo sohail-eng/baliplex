@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="BaliPlex User Guide — how to browse, favourite, reorder, filter, watch, and share live TV channels."
+  />
+  <title>BaliPlex User Guide</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0b0b'/%3E%3Cpath d='M7 10h18v11H7z' fill='none' stroke='%23e50914' stroke-width='2'/%3E%3Cpath d='M12 24h8M16 21v3' fill='none' stroke='%23e50914' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"
+  />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="guide-page">
+  <header class="site-header">
+    <a class="brand brand-link" href="./index.html" title="Back to BaliPlex">
+      <span class="brand-mark">BaliPlex</span>
+      <span class="brand-tag">Live TV</span>
+    </a>
+    <div class="header-meta">
+      <a class="guide-back-btn" href="./index.html">Back to BaliPlex</a>
+    </div>
+  </header>
+
+  <div class="guide">
+    <aside class="guide-nav" aria-label="Guide sections">
+      <p class="guide-nav-label">On this page</p>
+      <nav>
+        <a href="#welcome">Welcome</a>
+        <a href="#getting-started">Getting started</a>
+        <a href="#channel-lists">Channel lists</a>
+        <a href="#favourites">Favourites</a>
+        <a href="#reorder">Reorder favourites</a>
+        <a href="#filters">Filters</a>
+        <a href="#watching">Watching</a>
+        <a href="#keyboard">Keyboard &amp; volume</a>
+        <a href="#share">Share</a>
+        <a href="#refresh">Refresh &amp; notes</a>
+        <a href="#credits">Credits</a>
+      </nav>
+    </aside>
+
+    <main class="guide-main">
+      <header class="guide-hero">
+        <p class="guide-eyebrow">Documentation</p>
+        <h1>User Guide</h1>
+        <p class="guide-lead">
+          Everything you need to browse live channels, build a favourites list,
+          rearrange them, filter the catalog, watch in the cinema-style player,
+          and share what you love.
+        </p>
+      </header>
+
+      <section id="welcome" class="guide-section">
+        <h2>Welcome</h2>
+        <p>
+          BaliPlex is a cinema-style live TV browser. It loads channels from a
+          public IPTV playlist, lets you save favourites in your own browser,
+          and plays streams with a focused full-stage player.
+        </p>
+        <ul>
+          <li>No account is required.</li>
+          <li>Favourites and order are stored locally on this device.</li>
+          <li>Stream addresses stay hidden in the UI and are used only by the player.</li>
+        </ul>
+      </section>
+
+      <section id="getting-started" class="guide-section">
+        <h2>Getting started</h2>
+        <ol>
+          <li>Open BaliPlex — you land on the <strong>Favourites</strong> list first.</li>
+          <li>
+            If you have no favourites yet, switch to
+            <strong>All channels</strong> or tap the header
+            <strong>Refresh</strong> control to load the playlist.
+          </li>
+          <li>Tap any channel row to start watching in the main stage.</li>
+        </ol>
+        <p>
+          The header shows how many channels are available in the current view
+          (favourites count or total playlist size while browsing all channels).
+        </p>
+      </section>
+
+      <section id="channel-lists" class="guide-section">
+        <h2>Channel lists</h2>
+        <p>
+          The left sidebar has two modes:
+        </p>
+        <ul>
+          <li>
+            <strong>Favourites</strong> — your saved channels, in the order you set.
+          </li>
+          <li>
+            <strong>All channels</strong> — the full playlist (loaded and cached when needed).
+            Long lists load more rows as you scroll.
+          </li>
+        </ul>
+        <p>
+          Each row shows a logo, a <strong>circle channel number</strong>, the
+          channel name, country, and category. Numbers are separate for
+          Favourites and All channels: favourites use favourites order; all
+          channels use playlist order. Numbers stay stable while you search or
+          filter.
+        </p>
+      </section>
+
+      <section id="favourites" class="guide-section">
+        <h2>Favourites</h2>
+        <p>
+          Tap the <strong>heart</strong> on any channel to add or remove it from
+          favourites. New favourites are added to the top of your list.
+        </p>
+        <ul>
+          <li>Filled heart means the channel is already saved.</li>
+          <li>
+            With an empty favourites list you will see a short prompt to browse
+            all channels and save some.
+          </li>
+          <li>
+            Favourites live in this browser only — clearing site data removes them.
+          </li>
+        </ul>
+      </section>
+
+      <section id="reorder" class="guide-section">
+        <h2>Reorder favourites</h2>
+        <p>
+          You can rearrange favourites by dragging whole channel cards. This
+          works in <strong>Favourites</strong> mode when no search or filter is
+          active, and when you have more than one favourite.
+        </p>
+        <ol>
+          <li>Press and hold a channel row for about <strong>500&nbsp;ms</strong>.</li>
+          <li>
+            When the card lifts, drag it — it follows the pointer freely,
+            including left and right.
+          </li>
+          <li>
+            A gap in the list shows the drop target. Release inside the list to
+            save the new order and update circle numbers.
+          </li>
+          <li>
+            Release outside the list, or press <kbd>Esc</kbd>, to cancel and
+            return to the previous order.
+          </li>
+        </ol>
+        <p>
+          Near the top or bottom edge of the list, BaliPlex auto-scrolls one
+          channel at a time so you can reach items off-screen. Normal scrolling
+          still works if you move before the long-press completes — drag only
+          arms after a steady hold.
+        </p>
+      </section>
+
+      <section id="filters" class="guide-section">
+        <h2>Filters</h2>
+        <p>
+          Under the list tabs, open the collapsible <strong>Filters</strong> bar
+          to refine what you see:
+        </p>
+        <ul>
+          <li><strong>Search</strong> — match channel names as you type.</li>
+          <li><strong>Country</strong> — limit to one country, or all countries.</li>
+          <li><strong>Category</strong> — limit to one group/category, or all.</li>
+        </ul>
+        <p>
+          Click the Filters label again to collapse the panel and free sidebar
+          space. The status line under Filters (for example favourite count or
+          “Showing X of Y channels”) stays visible. While filters are active,
+          drag-reorder is turned off so order always maps cleanly to your saved
+          favourites list.
+        </p>
+      </section>
+
+      <section id="watching" class="guide-section">
+        <h2>Watching</h2>
+        <p>
+          Select a channel from the list to load it in the player. The stage
+          title shows the same <strong>circle number</strong> as the list, plus
+          the channel name, country, and category.
+        </p>
+        <ul>
+          <li>
+            <strong>Start / Stop</strong> — resume or stop the current stream
+            without leaving the channel.
+          </li>
+          <li>
+            <strong>Previous / Next</strong> — move through the current filtered
+            list (on-screen arrows or keyboard).
+          </li>
+          <li>
+            <strong>Share</strong> on the stage copies or shares a link to the
+            active channel.
+          </li>
+        </ul>
+      </section>
+
+      <section id="keyboard" class="guide-section">
+        <h2>Keyboard &amp; volume</h2>
+        <p>
+          Shortcuts depend on where focus is. The on-screen hint under the title
+          is a quick reminder.
+        </p>
+        <div class="guide-table-wrap">
+          <table class="guide-table">
+            <thead>
+              <tr>
+                <th>Context</th>
+                <th>Keys</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Player / page</td>
+                <td><kbd>←</kbd> <kbd>→</kbd> or <kbd>[</kbd> <kbd>]</kbd></td>
+                <td>Previous / next channel</td>
+              </tr>
+              <tr>
+                <td>Player / page</td>
+                <td><kbd>↑</kbd> <kbd>↓</kbd></td>
+                <td>Volume up / down</td>
+              </tr>
+              <tr>
+                <td>Channel list</td>
+                <td><kbd>↑</kbd> <kbd>↓</kbd></td>
+                <td>Move list cursor</td>
+              </tr>
+              <tr>
+                <td>Channel list</td>
+                <td><kbd>Space</kbd> or <kbd>Enter</kbd></td>
+                <td>Play highlighted channel</td>
+              </tr>
+              <tr>
+                <td>Anywhere (while dragging)</td>
+                <td><kbd>Esc</kbd></td>
+                <td>Cancel favourites reorder</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Volume changes show a brief on-screen meter over the player.
+        </p>
+      </section>
+
+      <section id="share" class="guide-section">
+        <h2>Share</h2>
+        <h3>Share one channel</h3>
+        <p>
+          With a channel playing, use <strong>Share</strong> on the stage to send
+          or copy a link that opens that channel in BaliPlex.
+        </p>
+        <h3>Share favourites</h3>
+        <p>
+          When you have at least one favourite, the sidebar share icon builds a
+          link to your favourites playlist. Recipients open the link and see a
+          <strong>Shared favourites</strong> dialog.
+        </p>
+        <ul>
+          <li>Tap hearts on individual shared channels to save them.</li>
+          <li>Or use <strong>Add all</strong> to save every shared channel at once.</li>
+          <li>Nothing is added until they choose — opening the link alone does not overwrite their list.</li>
+        </ul>
+      </section>
+
+      <section id="refresh" class="guide-section">
+        <h2>Refresh &amp; notes</h2>
+        <ul>
+          <li>
+            Use the sidebar <strong>Refresh</strong> control to reload the
+            playlist from the configured source and refresh channel metadata.
+          </li>
+          <li>
+            Many public streams fail because of geo-blocking, expired links, or
+            browser network restrictions. That is normal for open IPTV indexes.
+          </li>
+          <li>
+            If developer tools are open and protection is enabled, BaliPlex may
+            pause streaming until DevTools are closed.
+          </li>
+          <li>
+            Respect local laws and the terms of content providers when using
+            publicly listed streams.
+          </li>
+        </ul>
+      </section>
+
+      <section id="credits" class="guide-section">
+        <h2>Credits</h2>
+        <p>
+          BaliPlex is developed by <strong>Sohail Amjad</strong>.
+        </p>
+        <p class="guide-credit-note">
+          Channel catalogs may come from community IPTV playlists such as
+          iptv-org. BaliPlex is a viewer — not a host — of those streams.
+        </p>
+      </section>
+
+      <footer class="guide-footer">
+        <p>Developed by <strong>Sohail Amjad</strong></p>
+        <a href="./index.html">Return to BaliPlex</a>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

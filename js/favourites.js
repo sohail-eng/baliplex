@@ -121,12 +121,43 @@ BaliPlex.favourites = (function () {
     return read().length;
   }
 
+  function reorder(orderedKeys) {
+    if (!Array.isArray(orderedKeys) || !orderedKeys.length) return false;
+
+    const current = read();
+    if (!current.length) return false;
+
+    const byKey = new Map();
+    current.forEach(function (item) {
+      byKey.set(channelKey(item), item);
+    });
+
+    const next = [];
+    const seen = new Set();
+
+    orderedKeys.forEach(function (key) {
+      if (!key || seen.has(key) || !byKey.has(key)) return;
+      next.push(byKey.get(key));
+      seen.add(key);
+    });
+
+    current.forEach(function (item) {
+      const key = channelKey(item);
+      if (seen.has(key)) return;
+      next.push(item);
+    });
+
+    write(next);
+    return true;
+  }
+
   return {
     list,
     isFavourite,
     toggle,
     addAll,
     count,
+    reorder,
     channelKey
   };
 })();

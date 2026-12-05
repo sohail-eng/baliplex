@@ -30,8 +30,15 @@
   let playbackStallTimer = null;
   let playbackGeneration = 0;
   let shareFeedbackTimer = null;
+  let dragState = null;
+  let suppressChannelClick = false;
 
   const PAGE_SIZE = 20;
+  const LONG_PRESS_MS = 500;
+  const LONG_PRESS_CANCEL_PX = 16;
+  const DRAG_EDGE_ZONE_PX = 40;
+  const DRAG_EDGE_SCROLL_MS = 200;
+  const DRAG_SETTLE_MS = 220;
   const MEDIA_ERROR_SKIP_MS = 5000;
   const PLAYLIST_STALL_SKIP_MS = 10000;
 
@@ -65,6 +72,8 @@
     listAllBtn: document.getElementById("listAllBtn"),
     shareFavouritesBtn: document.getElementById("shareFavouritesBtn"),
     filtersPanel: document.getElementById("filtersPanel"),
+    filtersToggle: document.getElementById("filtersToggle"),
+    filtersBody: document.getElementById("filtersBody"),
     volumeHud: document.getElementById("volumeHud"),
     volumeHudValue: document.getElementById("volumeHudValue"),
     volumeTubeSteps: document.getElementById("volumeTubeSteps"),
@@ -275,6 +284,37 @@
     return channels;
   }
 
+  function getChannelNumber(channel) {
+    if (!channel) return "—";
+    const source = getSourceChannels();
+    const index = source.findIndex(function (item) {
+      return sameChannel(item, channel);
+    });
+    return index >= 0 ? String(index + 1) : "—";
+  }
+
+  function setChannelTitle(channel) {
+    if (!els.channelTitle) return;
+
+    if (!channel) {
+      els.channelTitle.textContent = "Select a channel";
+      return;
+    }
+
+    els.channelTitle.replaceChildren();
+
+    const number = document.createElement("span");
+    number.className = "channel-number";
+    number.textContent = getChannelNumber(channel);
+
+    const title = document.createElement("span");
+    title.className = "channel-title-text";
+    title.textContent = channel.name;
+
+    els.channelTitle.appendChild(number);
+    els.channelTitle.appendChild(title);
+  }
+
   function computeFiltered() {
     const { search, selectedCountry, selectedCategory } = getFilterValues();
     const source = getSourceChannels();
@@ -456,6 +496,7 @@
       (index === listCursorIndex ? " is-cursor" : "");
     item.setAttribute("role", "option");
     item.id = "channel-option-" + index;
+    item.dataset.channelKey = favouritesApi.channelKey(channel);
     item.setAttribute(
       "aria-selected",
       String(sameChannel(activeChannel, channel))
@@ -467,7 +508,17 @@
 
     const name = document.createElement("div");
     name.className = "channel-name";
-    name.textContent = channel.name;
+
+    const number = document.createElement("span");
+    number.className = "channel-number";
+    number.textContent = getChannelNumber(channel);
+
+    const title = document.createElement("span");
+    title.className = "channel-title";
+    title.textContent = channel.name;
+
+    name.appendChild(number);
+    name.appendChild(title);
 
     const meta = document.createElement("div");
     meta.className = "channel-meta";
@@ -482,7 +533,13 @@
     item.appendChild(info);
     item.appendChild(createHeartButton(channel));
 
-    item.addEventListener("click", function () {
+    item.addEventListener("click", function (event) {
+      if (suppressChannelClick) {
+        event.preventDefault();
+        event.stopPropagation();
+        suppressChannelClick = false;
+        return;
+      }
       listCursorIndex = index;
       playChannel(channel);
     });
@@ -555,6 +612,7 @@
       updateNavButtons();
       renderEmptyFavourites();
       setStatus("Save channels with the heart icon");
+      syncReorderMode();
       return;
     }
 
@@ -565,6 +623,7 @@
       visibleCount = 0;
       els.channelList.innerHTML =
         '<div class="empty">No channels found.</div>';
+      syncReorderMode();
       return;
     }
 
@@ -617,6 +676,8 @@
     } else {
       updateAllListStatus();
     }
+
+    syncReorderMode();
   }
 
   function clearPlaybackErrorSkip() {
@@ -720,7 +781,7 @@
       els.channelDetails.textContent =
         "Streaming stopped. Press Start to resume this channel.";
     } else {
-      els.channelTitle.textContent = "Select a channel";
+      setChannelTitle(null);
       els.channelDetails.textContent =
         "Choose a channel from the list to start watching.";
     }
@@ -768,7 +829,7 @@
       ensureVisibleThrough(playingIndex);
     }
 
-    els.channelTitle.textContent = channel.name;
+    setChannelTitle(channel);
     els.channelDetails.textContent =
       (channel.countryInfo?.name ||
         channel.countryName ||
@@ -1108,6 +1169,7 @@
 
     populateCategoriesFrom(channels);
     renderChannels({ resetPage: true });
+    if (activeChannel) setChannelTitle(activeChannel);
   }
 
   function showFavourites() {
@@ -1117,6 +1179,7 @@
     if (categorySelect) categorySelect.setValue("", true);
     populateCategoriesFrom(getFavouritesWithShared());
     renderChannels({ resetPage: true });
+    if (activeChannel) setChannelTitle(activeChannel);
   }
 
   function resetShareButtonLabel() {
@@ -1646,7 +1709,470 @@
     });
   }
 
+  function setFiltersOpen(open) {
+    if (!els.filtersPanel || !els.filtersToggle || !els.filtersBody) return;
+    els.filtersPanel.classList.toggle("is-open", open);
+    els.filtersToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    els.filtersBody.hidden = !open;
+  }
+
+  function hasActiveFilters() {
+    const filters = getFilterValues();
+    return !!(
+      filters.search ||
+      filters.selectedCountry ||
+      filters.selectedCategory
+    );
+  }
+
+  function canReorderFavourites() {
+    if (listMode !== "favourites") return false;
+    if (hasActiveFilters()) return false;
+    if (sharedChannel && !favouritesApi.isFavourite(sharedChannel)) {
+      return false;
+    }
+    return favouritesApi.count() > 1;
+  }
+
+  function syncReorderMode() {
+    if (!els.channelList) return;
+    els.channelList.classList.toggle("can-reorder", canReorderFavourites());
+  }
+
+  function getChannelRowHeight() {
+    const row = els.channelList.querySelector(".channel");
+    return row ? row.getBoundingClientRect().height : 56;
+  }
+
+  function updateLiveChannelNumbers() {
+    const items = els.channelList.querySelectorAll(".channel");
+    items.forEach(function (item, index) {
+      const badge = item.querySelector(".channel-number");
+      if (badge) badge.textContent = String(index + 1);
+    });
+  }
+
+  function stopDragEdgeScroll() {
+    if (!dragState || !dragState.scrollTimer) return;
+    clearInterval(dragState.scrollTimer);
+    dragState.scrollTimer = null;
+  }
+
+  function startDragEdgeScroll() {
+    if (!dragState || dragState.scrollTimer) return;
+    dragState.scrollTimer = setInterval(function () {
+      if (!dragState || !dragState.active || !dragState.edgeDir) return;
+      els.channelList.scrollTop += dragState.edgeDir * getChannelRowHeight();
+    }, DRAG_EDGE_SCROLL_MS);
+  }
+
+  function updateDragEdgeScroll(clientY) {
+    if (!dragState || !dragState.active) return;
+    const rect = els.channelList.getBoundingClientRect();
+    let edgeDir = 0;
+    if (clientY < rect.top + DRAG_EDGE_ZONE_PX) edgeDir = -1;
+    else if (clientY > rect.bottom - DRAG_EDGE_ZONE_PX) edgeDir = 1;
+    dragState.edgeDir = edgeDir;
+  }
+
+  function isPointInsideChannelList(clientX, clientY) {
+    const rect = els.channelList.getBoundingClientRect();
+    return (
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top &&
+      clientY <= rect.bottom
+    );
+  }
+
+  function clearDragInlineStyles(el) {
+    if (!el) return;
+    el.style.position = "";
+    el.style.left = "";
+    el.style.top = "";
+    el.style.width = "";
+    el.style.height = "";
+    el.style.transform = "";
+    el.style.transition = "";
+    el.style.zIndex = "";
+    el.style.margin = "";
+    el.style.pointerEvents = "";
+    el.style.boxSizing = "";
+  }
+
+  function readDragOrderKeys() {
+    const keys = [];
+    const nodes = els.channelList.querySelectorAll(
+      ".channel, .channel-placeholder"
+    );
+    nodes.forEach(function (node) {
+      if (node.classList.contains("channel-placeholder")) {
+        if (dragState && dragState.el) {
+          keys.push(dragState.el.dataset.channelKey || "");
+        }
+        return;
+      }
+      keys.push(node.dataset.channelKey || "");
+    });
+    return keys.filter(Boolean);
+  }
+
+  function findListedChannelByKey(key) {
+    if (!key) return null;
+    const channels = els.channelList.querySelectorAll(".channel");
+    for (let i = 0; i < channels.length; i += 1) {
+      if (channels[i].dataset.channelKey === key) return channels[i];
+    }
+    return null;
+  }
+
+  function movePlaceholderToOrigin() {
+    if (!dragState || !dragState.placeholder) return;
+    const next = findListedChannelByKey(dragState.originNextKey);
+    if (next) {
+      els.channelList.insertBefore(dragState.placeholder, next);
+      return;
+    }
+    els.channelList.appendChild(dragState.placeholder);
+  }
+
+  function unbindDragDocumentListeners() {
+    document.removeEventListener("pointermove", onDragPointerMove, {
+      capture: true
+    });
+    document.removeEventListener("pointerup", onDragPointerUp, true);
+    document.removeEventListener("pointercancel", onDragPointerCancel, true);
+  }
+
+  function bindDragDocumentListeners() {
+    document.addEventListener("pointermove", onDragPointerMove, {
+      capture: true,
+      passive: false
+    });
+    document.addEventListener("pointerup", onDragPointerUp, true);
+    document.addEventListener("pointercancel", onDragPointerCancel, true);
+  }
+
+  function cleanupDragState() {
+    const state = dragState;
+    dragState = null;
+    unbindDragDocumentListeners();
+    if (state && state.holdTimer) {
+      clearTimeout(state.holdTimer);
+      state.holdTimer = null;
+    }
+    if (state && state.scrollTimer) {
+      clearInterval(state.scrollTimer);
+      state.scrollTimer = null;
+    }
+    if (state && state.settleTimer) {
+      clearTimeout(state.settleTimer);
+      state.settleTimer = null;
+    }
+    if (state && state.placeholder && state.placeholder.parentNode) {
+      state.placeholder.remove();
+    }
+    if (state && state.el) {
+      state.el.classList.remove(
+        "is-dragging",
+        "is-long-pressing",
+        "is-settling"
+      );
+      clearDragInlineStyles(state.el);
+      if (state.el.parentNode === document.body) {
+        els.channelList.appendChild(state.el);
+      }
+    }
+    if (els.channelList) {
+      els.channelList.classList.remove("is-reordering");
+    }
+  }
+
+  function armSuppressChannelClick() {
+    suppressChannelClick = true;
+    setTimeout(function () {
+      suppressChannelClick = false;
+    }, 0);
+  }
+
+  function positionDragFloat(clientX, clientY) {
+    if (!dragState || !dragState.el) return;
+    const x = clientX - dragState.offsetX;
+    const y = clientY - dragState.offsetY;
+    dragState.el.style.transform =
+      "translate3d(" + x + "px, " + y + "px, 0) scale(1.03)";
+  }
+
+  function relocateDragPlaceholder(clientY) {
+    if (!dragState || !dragState.placeholder) return;
+
+    const placeholder = dragState.placeholder;
+    const channels = Array.prototype.slice.call(
+      els.channelList.querySelectorAll(".channel")
+    );
+    let insertBefore = null;
+
+    for (let i = 0; i < channels.length; i += 1) {
+      const item = channels[i];
+      const rect = item.getBoundingClientRect();
+      if (clientY < rect.top + rect.height / 2) {
+        insertBefore = item;
+        break;
+      }
+    }
+
+    if (insertBefore) {
+      if (placeholder.nextSibling !== insertBefore) {
+        els.channelList.insertBefore(placeholder, insertBefore);
+      }
+    } else if (placeholder.parentNode === els.channelList) {
+      els.channelList.appendChild(placeholder);
+    }
+  }
+
+  function settleDragFloat(onDone) {
+    if (!dragState || !dragState.el || !dragState.placeholder) {
+      if (typeof onDone === "function") onDone();
+      return;
+    }
+
+    const el = dragState.el;
+    const target = dragState.placeholder.getBoundingClientRect();
+    dragState.settling = true;
+    el.classList.add("is-settling");
+    el.style.transition =
+      "transform " + DRAG_SETTLE_MS + "ms cubic-bezier(0.2, 0.85, 0.25, 1)";
+    el.style.transform =
+      "translate3d(" + target.left + "px, " + target.top + "px, 0) scale(1)";
+
+    let finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      el.removeEventListener("transitionend", onTransitionEnd);
+      if (dragState && dragState.settleTimer) {
+        clearTimeout(dragState.settleTimer);
+        dragState.settleTimer = null;
+      }
+      if (typeof onDone === "function") onDone();
+    }
+
+    function onTransitionEnd(event) {
+      if (event.propertyName && event.propertyName !== "transform") return;
+      finish();
+    }
+
+    el.addEventListener("transitionend", onTransitionEnd);
+    dragState.settleTimer = setTimeout(finish, DRAG_SETTLE_MS + 80);
+  }
+
+  function finishActiveDrag(commit) {
+    if (!dragState || !dragState.active || dragState.settling) return;
+
+    armSuppressChannelClick();
+    stopDragEdgeScroll();
+    unbindDragDocumentListeners();
+
+    if (!commit) {
+      movePlaceholderToOrigin();
+    }
+
+    settleDragFloat(function () {
+      const state = dragState;
+      if (!state) return;
+
+      const el = state.el;
+      const placeholder = state.placeholder;
+      const orderKeys = commit ? readDragOrderKeys() : null;
+
+      clearDragInlineStyles(el);
+      el.classList.remove("is-dragging", "is-settling");
+
+      if (placeholder && placeholder.parentNode) {
+        placeholder.replaceWith(el);
+      } else if (el.parentNode === document.body) {
+        els.channelList.appendChild(el);
+      }
+
+      if (commit && orderKeys) {
+        favouritesApi.reorder(orderKeys);
+      }
+
+      cleanupDragState();
+      renderChannels();
+      if (activeChannel) setChannelTitle(activeChannel);
+    });
+  }
+
+  function cancelFavouritesDrag() {
+    if (!dragState) return;
+    if (dragState.settling) return;
+    if (dragState.active) {
+      finishActiveDrag(false);
+      return;
+    }
+    cleanupDragState();
+  }
+
+  function cancelPendingLongPress() {
+    if (!dragState || dragState.active || dragState.settling) return;
+    cleanupDragState();
+  }
+
+  function armFavouritesDrag() {
+    if (!dragState || dragState.active) return;
+    if (!canReorderFavourites()) {
+      cleanupDragState();
+      return;
+    }
+
+    const el = dragState.el;
+    const rect = el.getBoundingClientRect();
+    const pointerX = dragState.lastX != null ? dragState.lastX : dragState.startX;
+    const pointerY = dragState.lastY != null ? dragState.lastY : dragState.startY;
+    const channels = Array.prototype.slice.call(
+      els.channelList.querySelectorAll(".channel")
+    );
+
+    dragState.holdTimer = null;
+    dragState.active = true;
+    dragState.originalIndex = channels.indexOf(el);
+    const nextChannel = el.nextElementSibling;
+    dragState.originNextKey =
+      nextChannel && nextChannel.classList.contains("channel")
+        ? nextChannel.dataset.channelKey || null
+        : null;
+    dragState.offsetX = pointerX - rect.left;
+    dragState.offsetY = pointerY - rect.top;
+
+    const placeholder = document.createElement("div");
+    placeholder.className = "channel-placeholder";
+    placeholder.style.height = rect.height + "px";
+    placeholder.setAttribute("aria-hidden", "true");
+    el.parentNode.insertBefore(placeholder, el);
+    dragState.placeholder = placeholder;
+
+    el.classList.remove("is-long-pressing");
+    el.classList.add("is-dragging");
+    el.style.position = "fixed";
+    el.style.left = "0";
+    el.style.top = "0";
+    el.style.width = rect.width + "px";
+    el.style.height = rect.height + "px";
+    el.style.margin = "0";
+    el.style.zIndex = "1200";
+    el.style.pointerEvents = "none";
+    el.style.boxSizing = "border-box";
+    el.style.transition = "none";
+    document.body.appendChild(el);
+
+    els.channelList.classList.add("is-reordering");
+    positionDragFloat(pointerX, pointerY);
+    startDragEdgeScroll();
+  }
+
+  function onChannelListPointerDown(event) {
+    if (event.button !== 0) return;
+    if (!canReorderFavourites()) return;
+    if (event.target.closest(".fav-btn")) return;
+
+    const channelEl = event.target.closest(".channel");
+    if (!channelEl || !els.channelList.contains(channelEl)) return;
+
+    if (dragState) cleanupDragState();
+
+    dragState = {
+      el: channelEl,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      active: false,
+      settling: false,
+      edgeDir: 0,
+      scrollTimer: null,
+      holdTimer: null,
+      settleTimer: null,
+      placeholder: null,
+      originalIndex: -1,
+      originNextKey: null,
+      offsetX: 0,
+      offsetY: 0
+    };
+
+    channelEl.classList.add("is-long-pressing");
+    bindDragDocumentListeners();
+    dragState.holdTimer = setTimeout(armFavouritesDrag, LONG_PRESS_MS);
+  }
+
+  function onDragPointerMove(event) {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    if (dragState.settling) return;
+
+    dragState.lastX = event.clientX;
+    dragState.lastY = event.clientY;
+
+    const dx = event.clientX - dragState.startX;
+    const dy = event.clientY - dragState.startY;
+
+    if (!dragState.active) {
+      if (Math.hypot(dx, dy) >= LONG_PRESS_CANCEL_PX) {
+        cancelPendingLongPress();
+      }
+      return;
+    }
+
+    event.preventDefault();
+    positionDragFloat(event.clientX, event.clientY);
+    updateDragEdgeScroll(event.clientY);
+    relocateDragPlaceholder(event.clientY);
+  }
+
+  function onDragPointerUp(event) {
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+    if (dragState.settling) return;
+
+    if (!dragState.active) {
+      cleanupDragState();
+      return;
+    }
+
+    const inside = isPointInsideChannelList(event.clientX, event.clientY);
+    finishActiveDrag(inside);
+  }
+
+  function onDragPointerCancel() {
+    if (!dragState || dragState.settling) return;
+    if (dragState.active) {
+      cancelFavouritesDrag();
+    } else {
+      cancelPendingLongPress();
+    }
+  }
+
+  function onChannelListScroll(event) {
+    maybeLoadMoreFromScroll(event);
+    if (dragState && !dragState.active) {
+      cancelPendingLongPress();
+    }
+  }
+
+  function onChannelListContextMenu(event) {
+    if (!canReorderFavourites() && !dragState) return;
+    if (!event.target.closest(".channel")) return;
+    event.preventDefault();
+  }
+
   function bindEvents() {
+    if (els.filtersToggle) {
+      els.filtersToggle.addEventListener("click", function () {
+        const isOpen =
+          els.filtersToggle.getAttribute("aria-expanded") === "true";
+        setFiltersOpen(!isOpen);
+      });
+    }
+
     els.search.addEventListener("input", function () {
       renderChannels({ resetPage: true });
     });
@@ -1699,6 +2225,10 @@
 
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
+      if (dragState) {
+        cancelFavouritesDrag();
+        return;
+      }
       if (!els.sharedFavouritesModal || els.sharedFavouritesModal.hidden) return;
       closeSharedFavouritesModal();
     });
@@ -1714,9 +2244,11 @@
     document.addEventListener("keydown", handleGlobalShortcut, true);
 
     els.channelList.addEventListener("keydown", handleListShortcut);
-    els.channelList.addEventListener("scroll", maybeLoadMoreFromScroll, {
+    els.channelList.addEventListener("scroll", onChannelListScroll, {
       passive: true
     });
+    els.channelList.addEventListener("pointerdown", onChannelListPointerDown);
+    els.channelList.addEventListener("contextmenu", onChannelListContextMenu);
     els.channelList.addEventListener("click", function () {
       // Keep keyboard focus on the list after clicking a row (except fav button).
       if (!isFavouriteButton(document.activeElement)) {

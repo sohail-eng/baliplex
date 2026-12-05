@@ -35,6 +35,18 @@
     </div>
     <div class="header-meta">
       <span id="totalChannels">0 Channels</span>
+      <a
+        class="icon-btn header-guide"
+        href="./guide.html"
+        title="Guide"
+        aria-label="Guide"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 10.5v6" stroke-linecap="round" />
+          <circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      </a>
     </div>
   </header>
 
@@ -159,28 +171,50 @@
       </div>
 
       <div class="filters" id="filtersPanel">
-        <div class="field">
-          <label for="search">Search</label>
-          <input
-            id="search"
-            type="search"
-            placeholder="Search channels..."
-            autocomplete="off"
-          />
-        </div>
+        <button
+          type="button"
+          id="filtersToggle"
+          class="filters-toggle"
+          aria-expanded="false"
+          aria-controls="filtersBody"
+        >
+          <span>Filters</span>
+          <svg
+            class="filters-chevron"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
 
-        <div class="field">
-          <label for="countryFilter">Country</label>
-          <select id="countryFilter">
-            <option value="">All Countries</option>
-          </select>
-        </div>
+        <div id="filtersBody" class="filters-body" hidden>
+          <div class="field">
+            <label for="search">Search</label>
+            <input
+              id="search"
+              type="search"
+              placeholder="Search channels..."
+              autocomplete="off"
+            />
+          </div>
 
-        <div class="field">
-          <label for="categoryFilter">Category</label>
-          <select id="categoryFilter">
-            <option value="">All Categories</option>
-          </select>
+          <div class="field">
+            <label for="countryFilter">Country</label>
+            <select id="countryFilter">
+              <option value="">All Countries</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="categoryFilter">Category</label>
+            <select id="categoryFilter">
+              <option value="">All Categories</option>
+            </select>
+          </div>
         </div>
 
         <span id="status">Ready</span>
