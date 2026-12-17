@@ -3,6 +3,7 @@
     PLAYLIST_URL,
     COUNTRIES_URL,
     CHANNELS_STORAGE_KEY,
+    FILTERS_STORAGE_KEY,
     BLOCK_WHEN_DEVTOOLS_OPEN
   } = BaliPlex.config;
   const { parseM3U, identifyCountry } = BaliPlex.parser;
@@ -209,6 +210,73 @@
     });
   }
 
+  function readStoredFilters() {
+    try {
+      const raw = localStorage.getItem(FILTERS_STORAGE_KEY);
+      if (!raw) {
+        return { search: "", country: "", category: "" };
+      }
+      const parsed = JSON.parse(raw);
+      return {
+        search: typeof parsed.search === "string" ? parsed.search : "",
+        country: typeof parsed.country === "string" ? parsed.country : "",
+        category: typeof parsed.category === "string" ? parsed.category : ""
+      };
+    } catch (error) {
+      console.warn("Could not read saved filters:", error);
+      return { search: "", country: "", category: "" };
+    }
+  }
+
+  function saveFilters() {
+    const payload = {
+      search: els.search ? els.search.value : "",
+      country: countrySelect ? countrySelect.getValue() || "" : "",
+      category: categorySelect ? categorySelect.getValue() || "" : ""
+    };
+
+    try {
+      localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify(payload));
+    } catch (error) {
+      console.warn("Could not save filters:", error);
+    }
+  }
+
+  function applyStoredFilters(options) {
+    const opts = options || {};
+    const stored = readStoredFilters();
+
+    if (els.search && opts.search !== false) {
+      els.search.value = stored.search;
+    }
+
+    if (countrySelect && opts.country !== false) {
+      const countryValue = stored.country || "";
+      const hasCountry =
+        !countryValue ||
+        Object.prototype.hasOwnProperty.call(countrySelect.options, countryValue);
+      countrySelect.setValue(hasCountry ? countryValue : "", true);
+    }
+
+    if (categorySelect && opts.category !== false) {
+      const categoryValue = stored.category || "";
+      const hasCategory =
+        !categoryValue ||
+        Object.prototype.hasOwnProperty.call(
+          categorySelect.options,
+          categoryValue
+        );
+      categorySelect.setValue(hasCategory ? categoryValue : "", true);
+    }
+
+    if (
+      opts.openPanel &&
+      (stored.search || stored.country || stored.category)
+    ) {
+      setFiltersOpen(true);
+    }
+  }
+
   function populateCountries() {
     const options = [{ value: "", text: "All Countries" }].concat(
       [...countries]
@@ -226,7 +294,7 @@
     if (countrySelect) {
       countrySelect.clearOptions();
       countrySelect.addOptions(options);
-      countrySelect.setValue("", true);
+      applyStoredFilters({ search: false, category: false });
     }
   }
 
@@ -250,7 +318,7 @@
     if (categorySelect) {
       categorySelect.clearOptions();
       categorySelect.addOptions(options);
-      categorySelect.setValue("", true);
+      applyStoredFilters({ search: false, country: false });
     }
   }
 
@@ -1099,10 +1167,8 @@
 
   function showFavourites() {
     listMode = "favourites";
-    els.search.value = "";
-    if (countrySelect) countrySelect.setValue("", true);
-    if (categorySelect) categorySelect.setValue("", true);
     populateCategoriesFrom(getFavouritesWithShared());
+    applyStoredFilters({ country: false, category: false });
     renderChannels({ resetPage: true });
     if (activeChannel) setChannelTitle(activeChannel);
   }
@@ -1471,6 +1537,7 @@
     countrySelect = new TomSelect(els.countryFilter, Object.assign({}, shared, {
       placeholder: "All Countries",
       onChange: function () {
+        saveFilters();
         renderChannels({ resetPage: true });
       }
     }));
@@ -1478,6 +1545,7 @@
     categorySelect = new TomSelect(els.categoryFilter, Object.assign({}, shared, {
       placeholder: "All Categories",
       onChange: function () {
+        saveFilters();
         renderChannels({ resetPage: true });
       }
     }));
@@ -2099,6 +2167,7 @@
     }
 
     els.search.addEventListener("input", function () {
+      saveFilters();
       renderChannels({ resetPage: true });
     });
     els.refreshBtn.addEventListener("click", function () {
@@ -2249,6 +2318,8 @@
     }
 
     showFavourites();
+    applyStoredFilters({ openPanel: true });
+    renderChannels({ resetPage: true });
     setPlaybackToggleState("start");
     initDevtoolsGuard();
     BaliPlex.player.focus();
@@ -2268,7 +2339,10 @@
     // when the user opens all channels.
     if (!isDevtoolsBlocked() && !(sharedFavouriteRefs && sharedFavouriteRefs.length)) {
       loadMetadata()
-        .then(populateCountries)
+        .then(function () {
+          populateCountries();
+          renderChannels({ resetPage: true });
+        })
         .catch(function (error) {
           console.warn(error);
         });
