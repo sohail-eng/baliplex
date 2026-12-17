@@ -26,9 +26,6 @@
   let listCursorIndex = -1;
   let visibleCount = 0;
   let loadingMore = false;
-  let playbackErrorTimer = null;
-  let playbackStallTimer = null;
-  let playbackGeneration = 0;
   let shareFeedbackTimer = null;
   let dragState = null;
   let suppressChannelClick = false;
@@ -39,8 +36,6 @@
   const DRAG_EDGE_ZONE_PX = 40;
   const DRAG_EDGE_SCROLL_MS = 200;
   const DRAG_SETTLE_MS = 220;
-  const MEDIA_ERROR_SKIP_MS = 5000;
-  const PLAYLIST_STALL_SKIP_MS = 10000;
 
   const HEART_OUTLINE =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
@@ -680,71 +675,9 @@
     syncReorderMode();
   }
 
-  function clearPlaybackErrorSkip() {
-    if (playbackErrorTimer) {
-      clearTimeout(playbackErrorTimer);
-      playbackErrorTimer = null;
-    }
-  }
-
-  function clearPlaybackStallSkip() {
-    if (playbackStallTimer) {
-      clearTimeout(playbackStallTimer);
-      playbackStallTimer = null;
-    }
-  }
-
-  function clearPlaybackSkipTimers() {
-    clearPlaybackErrorSkip();
-    clearPlaybackStallSkip();
-  }
-
-  function scheduleChannelSkip(message, delayMs, generation) {
-    clearPlaybackErrorSkip();
-
-    if (generation !== playbackGeneration) return;
-
-    if (filteredChannels.length < 2) {
-      els.channelDetails.textContent = message;
-      return;
-    }
-
-    const seconds = Math.round(delayMs / 1000);
+  function showPlaybackError(message) {
     els.channelDetails.textContent =
-      message + " Trying next channel in " + seconds + "s…";
-
-    playbackErrorTimer = setTimeout(function () {
-      playbackErrorTimer = null;
-      // User already changed channel — never skip away from a working one.
-      if (generation !== playbackGeneration) return;
-      playRelative(1);
-    }, delayMs);
-  }
-
-  function scheduleSkipAfterPlaybackError(message) {
-    // Hard media errors should move on faster.
-    clearPlaybackStallSkip();
-    scheduleChannelSkip(message, MEDIA_ERROR_SKIP_MS, playbackGeneration);
-  }
-
-  function armPlaylistStallWatchdog(generation) {
-    clearPlaybackStallSkip();
-
-    // Covers DASH/HLS playlist retry loops that warn but never hard-error.
-    playbackStallTimer = setTimeout(function () {
-      playbackStallTimer = null;
-      if (generation !== playbackGeneration) return;
-
-      if (filteredChannels.length < 2) {
-        els.channelDetails.textContent =
-          "Stream is not responding. The playlist may be unavailable.";
-        return;
-      }
-
-      els.channelDetails.textContent =
-        "Stream is not responding. Trying next channel…";
-      playRelative(1);
-    }, PLAYLIST_STALL_SKIP_MS);
+      message || "This channel could not be played.";
   }
 
   function setPlaybackToggleState(state) {
@@ -769,9 +702,6 @@
   }
 
   function stopStreaming() {
-    clearPlaybackSkipTimers();
-    playbackGeneration += 1;
-
     BaliPlex.player.stop();
     setPlayerNavVisible(false);
     els.playerStage.classList.remove("is-playing");
@@ -812,10 +742,6 @@
 
     const opts = options || {};
 
-    clearPlaybackSkipTimers();
-    playbackGeneration += 1;
-    const generation = playbackGeneration;
-
     const keepListFocus =
       isInChannelList(document.activeElement) ||
       document.activeElement === els.channelList;
@@ -846,7 +772,6 @@
     BaliPlex.player.play(channel.url, {
       preferAutoplay: !!opts.preferAutoplay
     });
-    armPlaylistStallWatchdog(generation);
     updateChannelSelectionUI();
     scrollActiveIntoView();
 
@@ -2275,8 +2200,7 @@
 
   function boot() {
     BaliPlex.player.init(document.getElementById("videoPlayer"), {
-      onError: scheduleSkipAfterPlaybackError,
-      onPlaying: clearPlaybackSkipTimers,
+      onError: showPlaybackError,
       onPlayRequest: playFirstAvailable,
       onUserActive: function () {
         if (window.matchMedia("(min-width: 901px)").matches) {
