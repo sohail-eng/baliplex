@@ -603,16 +603,20 @@ body.mode-favourites:not(.has-favourites) .filters {
   opacity: 1;
 }
 
-.ts-wrapper.single.input-active .ts-control .item {
-  display: none !important;
-}
-
 .ts-control,
-.ts-control .item {
+.ts-control .item,
+.ts-wrapper.single .ts-control .item,
+.ts-wrapper.single.input-active .ts-control .item,
+.ts-wrapper.focus .ts-control .item,
+.ts-wrapper.dropdown-active .ts-control .item {
+  display: inline-flex !important;
+  align-items: center;
   color: var(--bp-text) !important;
+  -webkit-text-fill-color: var(--bp-text) !important;
   background: transparent !important;
   border: none !important;
   text-shadow: none !important;
+  opacity: 1 !important;
 }
 
 .ts-wrapper.plugin-clear_button .clear-button,
