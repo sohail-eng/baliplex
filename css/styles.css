@@ -607,8 +607,15 @@ body.mode-favourites:not(.has-favourites) .filters {
 .ts-control .item,
 .ts-wrapper.single .ts-control .item,
 .ts-wrapper.single.input-active .ts-control .item,
+.ts-wrapper.single.focus .ts-control .item,
+.ts-wrapper.single.dropdown-active .ts-control .item,
+.ts-wrapper.single.input-active.focus .ts-control .item,
 .ts-wrapper.focus .ts-control .item,
-.ts-wrapper.dropdown-active .ts-control .item {
+.ts-wrapper.dropdown-active .ts-control .item,
+.filters .ts-wrapper .ts-control .item,
+.filters .ts-wrapper.single.input-active .ts-control .item,
+.filters .ts-wrapper.single.focus .ts-control .item,
+.filters .ts-wrapper.single.dropdown-active .ts-control .item {
   display: inline-flex !important;
   align-items: center;
   color: var(--bp-text) !important;
@@ -617,6 +624,7 @@ body.mode-favourites:not(.has-favourites) .filters {
   border: none !important;
   text-shadow: none !important;
   opacity: 1 !important;
+  visibility: visible !important;
 }
 
 .ts-wrapper.plugin-clear_button .clear-button,
@@ -1359,34 +1367,36 @@ main.stage {
 
   html,
   body {
-    height: auto;
-    min-height: 100%;
-    overflow-x: hidden;
-    overflow-y: auto;
+    height: 100%;
+    overflow: hidden;
   }
 
   .app {
     display: flex;
     flex-direction: column;
-    height: auto;
-    min-height: calc(100dvh - var(--bp-header-h));
+    height: calc(100dvh - var(--bp-header-h));
+    min-height: 0;
+    overflow: hidden;
   }
 
-  /* Channels first on small screens so the list is immediately visible */
-  aside.sidebar {
-    order: 1;
-    flex: 1 1 auto;
-    border-right: none;
-    border-bottom: 1px solid var(--bp-border);
-    min-height: calc(100dvh - var(--bp-header-h) - 12px);
-    max-height: calc(100dvh - var(--bp-header-h) - 12px);
-  }
-
+  /* Player stays on top, like a compact YouTube watch view */
   main.stage {
-    order: 2;
+    order: 1;
     flex: 0 0 auto;
-    padding: 12px;
+    padding: 0;
+    gap: 0;
     overflow: visible;
+    background: #000;
+  }
+
+  aside.sidebar {
+    order: 2;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    border-right: none;
+    border-top: 1px solid var(--bp-border);
+    background: var(--bp-surface);
   }
 
   #channelList {
@@ -1396,25 +1406,58 @@ main.stage {
     -webkit-overflow-scrolling: touch;
   }
 
-  #playerStage {
-    max-height: 42vh;
-    scroll-margin-top: calc(var(--bp-header-h) + 8px);
+  .player-shell {
+    max-width: none;
+    margin: 0;
   }
 
-  .player-shell {
-    scroll-margin-top: calc(var(--bp-header-h) + 8px);
+  #playerStage {
+    width: 100%;
+    height: calc(100vw * 9 / 16 * 0.8);
+    max-height: 30.4vh;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .player-nav {
     padding: 0 6px;
   }
 
+  .now-playing {
+    padding: 10px 12px 8px;
+    background: var(--bp-bg);
+  }
+
+  .now-playing-head {
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
   .now-playing h2 {
-    font-size: 1.45rem;
+    font-size: 1.2rem;
+    gap: 8px;
+  }
+
+  .now-playing h2 .channel-number {
+    min-width: 1.55rem;
+    height: 1.55rem;
+    font-size: 0.72rem;
   }
 
   .now-playing p {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
+  }
+
+  .now-playing-actions {
+    gap: 6px;
+  }
+
+  .playback-btn,
+  .share-btn {
+    min-height: 32px;
+    padding: 6px 10px;
+    font-size: 0.72rem;
   }
 
   .hint {
@@ -1428,6 +1471,10 @@ main.stage {
   .nav-channel {
     width: 40px;
     height: 40px;
+  }
+
+  .sidebar-toolbar {
+    margin: 8px 12px 0;
   }
 }
 

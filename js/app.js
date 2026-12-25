@@ -845,8 +845,6 @@
 
     if (keepListFocus) {
       els.channelList.focus({ preventScroll: true });
-    } else if (window.matchMedia("(max-width: 900px)").matches) {
-      els.playerStage.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
