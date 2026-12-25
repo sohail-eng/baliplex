@@ -8,7 +8,20 @@ BaliPlex.devtools = (function () {
   let timer = null;
   const listeners = [];
 
+  function isMobileViewport() {
+    return (
+      window.matchMedia("(pointer: coarse)").matches ||
+      window.matchMedia("(max-width: 900px)").matches ||
+      !window.outerWidth ||
+      !window.outerHeight
+    );
+  }
+
   function sizeSuggestsOpen() {
+    // Mobile browser chrome (address bar, nav bar) creates a large
+    // outer/inner gap and must not be treated as DevTools.
+    if (isMobileViewport()) return false;
+
     const widthGap = window.outerWidth - window.innerWidth;
     const heightGap = window.outerHeight - window.innerHeight;
     return widthGap > THRESHOLD_PX || heightGap > THRESHOLD_PX;
