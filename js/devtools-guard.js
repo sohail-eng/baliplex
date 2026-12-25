@@ -8,19 +8,37 @@ BaliPlex.devtools = (function () {
   let timer = null;
   const listeners = [];
 
-  function isMobileViewport() {
+  function isHandheldDevice() {
+    const ua = navigator.userAgent || "";
+    const mobileUA =
+      /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
+        ua
+      );
+    const touchPoints = navigator.maxTouchPoints || 0;
+    const hasTouch = touchPoints > 0 || "ontouchstart" in window;
+    const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const noHover = window.matchMedia("(hover: none)").matches;
+    const narrowViewport = window.matchMedia("(max-width: 1024px)").matches;
+    const smallScreen =
+      Math.min(window.screen.width || 0, window.screen.height || 0) > 0 &&
+      Math.min(window.screen.width || 0, window.screen.height || 0) <= 1024;
+
     return (
-      window.matchMedia("(pointer: coarse)").matches ||
-      window.matchMedia("(max-width: 900px)").matches ||
+      mobileUA ||
+      hasTouch ||
+      coarsePointer ||
+      noHover ||
+      narrowViewport ||
+      smallScreen ||
       !window.outerWidth ||
       !window.outerHeight
     );
   }
 
   function sizeSuggestsOpen() {
-    // Mobile browser chrome (address bar, nav bar) creates a large
-    // outer/inner gap and must not be treated as DevTools.
-    if (isMobileViewport()) return false;
+    // Phone/tablet browser chrome creates a large outer/inner gap.
+    // Only apply the size heuristic on a non-touch desktop.
+    if (isHandheldDevice()) return false;
 
     const widthGap = window.outerWidth - window.innerWidth;
     const heightGap = window.outerHeight - window.innerHeight;
@@ -62,6 +80,7 @@ BaliPlex.devtools = (function () {
     check();
     timer = window.setInterval(check, CHECK_MS);
     window.addEventListener("resize", check);
+    window.addEventListener("orientationchange", check);
   }
 
   function stop() {
@@ -70,6 +89,7 @@ BaliPlex.devtools = (function () {
       timer = null;
     }
     window.removeEventListener("resize", check);
+    window.removeEventListener("orientationchange", check);
   }
 
   return {
